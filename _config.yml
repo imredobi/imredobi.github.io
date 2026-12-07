@@ -1,0 +1,21 @@
+title: A simple blog
+author: imredobi
+description: A dad exploring different things and sharing them in blog form.
+url: https://imredobi.github.io
+baseurl: ""
+
+theme: minima
+
+header_pages:
+  - about.md
+  - archive.md
+
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - POST_TEMPLATE.md
+  - vendor
