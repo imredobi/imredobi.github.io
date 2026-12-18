@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  {% feed_meta %}
+  {% seo %}
+</head>
+<body>
+  {%- assign section = page.url | split: "/" -%}
+  <header class="site-header">
+    <div class="wrap">
+      <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+      <p class="site-tagline">{{ site.description }}</p>
+      <nav class="tabs" aria-label="Sections">
+        <a class="tab{% if section[1] != 'games' %} active{% endif %}" href="{{ '/' | relative_url }}"{% if section[1] != 'games' %} aria-current="page"{% endif %}>Blog</a>
+        <a class="tab{% if section[1] == 'games' %} active{% endif %}" href="{{ '/games/' | relative_url }}"{% if section[1] == 'games' %} aria-current="page"{% endif %}>Games</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap{% if page.wide %} wide{% endif %}">
+    {{ content }}
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
+    </div>
+  </footer>
+</body>
+</html>

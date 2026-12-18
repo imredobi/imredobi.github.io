@@ -1,0 +1,35 @@
+---
+layout: default
+title: Games
+---
+{%- comment -%}
+  A game is any games/<name>/index.md. Collect them by path so there is no central list to edit.
+{%- endcomment -%}
+{%- assign games = "" | split: "" -%}
+{%- assign pages = site.pages | sort: "path" -%}
+{%- for p in pages -%}
+  {%- assign parts = p.path | split: "/" -%}
+  {%- if parts.size == 3 and parts[0] == "games" and parts[2] == "index.md" -%}
+    {%- assign games = games | push: p -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{% if games.size > 0 %}
+<ul class="game-grid">
+  {%- for game in games %}
+  <li class="game-card">
+    <a href="{{ game.url | relative_url }}">
+      {%- if game.thumbnail %}
+      <img class="thumb" src="{{ game.url | append: game.thumbnail | relative_url }}" alt="" loading="lazy">
+      {%- else %}
+      <span class="thumb placeholder" aria-hidden="true">{{ game.title | slice: 0 }}</span>
+      {%- endif %}
+      <span class="game-title">{{ game.title }}</span>
+      <span class="game-desc">{{ game.description }}</span>
+    </a>
+  </li>
+  {%- endfor %}
+</ul>
+{% else %}
+<p class="empty">No games yet. Check back soon.</p>
+{% endif %}

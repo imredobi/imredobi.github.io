@@ -1,23 +1,38 @@
-title: A simple blog
-author: imredobi
-description: A dad exploring different things and sharing them in blog form.
+title: Imre Dobi
+description: Notes, experiments and small games.
+author: Imre Dobi
 url: https://imredobi.github.io
 baseurl: ""
 
-theme: minima
+# Posts live in _posts/ and are served at /blog/<post-title>/ (no dates in the URL).
+permalink: /blog/:title/
 
-header_pages:
-  - about.md
-  - archive.md
-
+# Only plugins that GitHub Pages' built-in build supports.
 plugins:
   - jekyll-feed
   - jekyll-seo-tag
 
+feed:
+  path: feed.xml
+
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+  # Every games/<name>/index.md is a game page.
+  - scope:
+      path: games
+      type: pages
+    values:
+      layout: game
+
 exclude:
-  - Gemfile
-  - Gemfile.lock
-  - POST_TEMPLATE.md
+  - README.md
   - CLAUDE.md
+  - POST_TEMPLATE.md
   - docs
   - vendor
+  - Gemfile
+  - Gemfile.lock
