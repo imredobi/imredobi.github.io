@@ -56,8 +56,13 @@ games/<name>/
 title: Click the Target
 description: Hit as many targets as you can in 20 seconds.
 thumbnail: thumb.png   # optional, relative to the game folder
+frame_height: 48rem    # optional, exact height of the game's frame
 ---
 ```
+
+Without `frame_height` the frame is `min(75vh, 40rem)` tall and a taller game scrolls inside it. Set it to the game's full height (at its largest mode) so the whole game fits; on a short screen the page scrolls instead, and **Open full screen** is always there.
+
+A game may also keep a `tests.html` (a browser page that runs its tests). It stays in the repo but is excluded from the build, so it is never published.
 
 That is all: the Games tab finds every `games/<name>/index.md` and shows it as a card (the thumbnail, or a green placeholder without one, plus the title and description). The game's page at `/games/<name>/` shows it in a frame under the site header, with an **Open full screen** link to the bare `play.html`.
 

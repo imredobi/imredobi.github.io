@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>Memory Match</h1>
+    <p class="tag">Two players, one board: find more pairs than your opponent.</p>
+  </header>
+
+  <section class="case" aria-label="Game">
+    <div class="controls">
+      <fieldset class="modes">
+        <legend>Next game</legend>
+        <label><input type="radio" name="difficulty" value="easy" checked><span>Easy</span></label>
+        <label><input type="radio" name="difficulty" value="medium"><span>Medium</span></label>
+        <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
+      </fieldset>
+      <button id="new-game" type="button" class="btn ghost">New game</button>
+    </div>
+    <p id="mode-label" class="mode-label"></p>
+
+    <div class="players">
+      <div class="player p0" id="player0">
+        <label class="name">
+          <span class="sr-only">Player 1 name</span>
+          <input id="name0" type="text" maxlength="16" placeholder="Player 1" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="score"><b id="score0">0</b> <span id="pairs0">pairs</span></p>
+        <p class="turn" aria-hidden="true">Your turn</p>
+      </div>
+      <div class="player p1" id="player1">
+        <label class="name">
+          <span class="sr-only">Player 2 name</span>
+          <input id="name1" type="text" maxlength="16" placeholder="Player 2" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="score"><b id="score1">0</b> <span id="pairs1">pairs</span></p>
+        <p class="turn" aria-hidden="true">Your turn</p>
+      </div>
+    </div>
+    <p id="tally" class="tally"></p>
+
+    <div class="status">
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+      <button id="play-again" type="button" class="btn primary" hidden>Play again</button>
+    </div>
+
+    <div class="board">
+      <div id="grid" class="grid" role="group" aria-label="Cards"></div>
+    </div>
+  </section>
+</main>
+<script src="logic.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

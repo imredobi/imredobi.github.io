@@ -32,3 +32,5 @@ exclude:
   - POST_TEMPLATE.md
   - docs
   - vendor
+  # A game's optional browser test page stays in the repo but off the site.
+  - games/*/tests.html

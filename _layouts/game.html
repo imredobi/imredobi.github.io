@@ -8,6 +8,6 @@ wide: true
   <a class="fullscreen" href="{{ play_url }}">Open full screen</a>
 </div>
 {% if page.description %}<p class="meta">{{ page.description | escape }}</p>{% endif %}
-<iframe class="game-frame" src="{{ play_url }}" title="{{ page.title | escape }}" allowfullscreen></iframe>
+<iframe class="game-frame" src="{{ play_url }}"{% if page.frame_height %} style="height: {{ page.frame_height | escape }}"{% endif %} title="{{ page.title | escape }}" allowfullscreen></iframe>
 {{ content }}
 <p class="back"><a href="{{ '/games/' | relative_url }}">&larr; All games</a></p>

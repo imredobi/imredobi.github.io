@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Match tests</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; background: #fff; color: #111; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  #summary { font-weight: 700; margin: 0 0 16px; }
+  .pass { color: #137333; } .fail { color: #c5221f; }
+  li { margin: 2px 0; } code { background: #f1f3f4; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Memory Match tests</h1>
+<p id="summary"></p>
+<ul id="results"></ul>
+<script src="logic.js"></script>
+<script>
+{
+  const MM = window.MemoryMatch;
+  const results = [];
+  const test = (name, fn) => {
+    try { fn(); results.push({ name, ok: true }); }
+    catch (err) { results.push({ name, ok: false, msg: err.message }); }
+  };
+  const eq = (actual, expected) => {
+    const a = JSON.stringify(actual), e = JSON.stringify(expected);
+    if (a !== e) throw new Error(`expected ${e}, got ${a}`);
+  };
+  const ok = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
+  const throws = fn => { let threw = false; try { fn(); } catch { threw = true; } ok(threw, 'expected an error'); };
+  const counts = list => list.reduce((m, x) => (m[x] = (m[x] || 0) + 1, m), {});
+  // A game with a known layout, e.g. game('A B A B') puts pairs at 0/2 and 1/3.
+  const game = (faces, starter = 0) => ({
+    ...MM.createGame('easy', starter),
+    cards: faces.split(' ').map(face => ({ face, state: 'down', matchedBy: null })),
+  });
+  const flip = (g, ...indexes) => indexes.reduce(MM.flipCard, g);
+  const states = g => g.cards.map(c => c.state[0]).join('');
+
+  // --- Decks ---
+  for (const [difficulty, n] of [['easy', 16], ['medium', 24], ['hard', 36]]) {
+    test(`${difficulty} deck has ${n} cards, each face exactly twice`, () => {
+      for (let i = 0; i < 100; i++) {
+        const deck = MM.createDeck(difficulty);
+        eq(deck.length, n);
+        const c = counts(deck);
+        eq(Object.keys(c).length, n / 2);
+        ok(Object.values(c).every(k => k === 2), 'a face does not appear exactly twice');
+        ok(deck.every(f => MM.EMOJI.includes(f)), 'unknown face');
+      }
+    });
+  }
+  test('grid size matches card count', () => {
+    for (const d of Object.keys(MM.DIFFICULTIES)) eq(MM.DIFFICULTIES[d].cols * MM.DIFFICULTIES[d].rows, MM.cardCount(d));
+  });
+  test('emoji pool is about 30 distinct faces, enough for Hard', () => {
+    eq(new Set(MM.EMOJI).size, MM.EMOJI.length);
+    ok(MM.EMOJI.length >= 30, 'pool too small');
+  });
+  test('decks are shuffled and use varying faces', () => {
+    const decks = new Set(), faces = new Set();
+    for (let i = 0; i < 20; i++) {
+      const d = MM.createDeck('easy');
+      decks.add(d.join(''));
+      d.forEach(f => faces.add(f));
+    }
+    ok(decks.size > 15, 'decks repeat too often');
+    ok(faces.size > 8, 'always the same faces');
+  });
+  test('shuffle keeps every item and does not mutate', () => {
+    const list = [1, 2, 3, 4, 5];
+    const s = MM.shuffle(list, Math.random);
+    eq(list, [1, 2, 3, 4, 5]);
+    eq(s.slice().sort(), [1, 2, 3, 4, 5]);
+  });
+  test('unknown difficulty is rejected', () => throws(() => MM.createGame('insane')));
+
+  // --- New game ---
+  test('new game: all cards face down, scores 0, starter to move', () => {
+    const g = MM.createGame('medium', 1);
+    ok(g.cards.every(c => c.state === 'down'), 'card not face down');
+    eq(g.scores, [0, 0]);
+    eq(g.current, 1);
+    eq(g.status, 'playing');
+  });
+  test('starting player alternates', () => {
+    eq(MM.nextStarter(0), 1);
+    eq(MM.nextStarter(1), 0);
+  });
+
+  // --- Turns ---
+  test('first flip shows the card and keeps the turn', () => {
+    const g = flip(game('A B A B'), 0);
+    eq(states(g), 'uddd');
+    eq(g.open, [0]);
+    eq(g.current, 0);
+    eq(g.status, 'playing');
+  });
+  test('a match stays up, scores, and the player goes again', () => {
+    const g = flip(game('A B A B'), 0, 2);
+    eq(states(g), 'mdmd');
+    eq(g.cards[0].matchedBy, 0);
+    eq(g.scores, [1, 0]);
+    eq(g.current, 0);
+    eq(g.lastResult, 'match');
+    eq(g.open, []);
+  });
+  test('a miss waits, then flips both back and passes the turn', () => {
+    let g = flip(game('A B A B C C'), 0, 1);
+    eq(g.status, 'mismatch');
+    eq(states(g), 'uudddd');
+    eq(g.lastResult, 'miss');
+    g = MM.resolveMismatch(g);
+    eq(states(g), 'dddddd');
+    eq(g.current, 1);
+    eq(g.status, 'playing');
+    eq(g.scores, [0, 0]);
+  });
+  test('flips during the mismatch pause are ignored', () => {
+    const g = flip(game('A B A B C C'), 0, 1);
+    eq(MM.flipCard(g, 4), g);
+  });
+  test('clicking the face-up first card again is ignored', () => {
+    const g = flip(game('A B A B'), 0);
+    eq(MM.flipCard(g, 0), g);
+  });
+  test('clicking a matched card is ignored', () => {
+    const g = flip(game('A B A B C C'), 0, 2);
+    eq(MM.flipCard(g, 0), g);
+    eq(MM.flipCard(g, 2), g);
+  });
+  test('out-of-range index is ignored', () => {
+    const g = game('A A');
+    eq(MM.flipCard(g, 9), g);
+  });
+  test('matched pair records the player who found it', () => {
+    let g = flip(game('A B A B C C'), 0, 1);
+    g = flip(MM.resolveMismatch(g), 4, 5);
+    eq(g.cards[4].matchedBy, 1);
+    eq(g.scores, [0, 1]);
+    eq(g.current, 1);
+  });
+  test('flipCard does not mutate the old state', () => {
+    const g = game('A B A B');
+    flip(g, 0, 2);
+    eq(states(g), 'dddd');
+    eq(g.scores, [0, 0]);
+  });
+  test('resolveMismatch outside a mismatch changes nothing', () => {
+    const g = game('A A');
+    eq(MM.resolveMismatch(g), g);
+  });
+
+  // --- End of game ---
+  test('last pair ends the game with the higher score winning', () => {
+    let g = flip(game('A B C A B C'), 0, 3, 1, 4, 2);
+    eq(g.status, 'playing');
+    g = MM.flipCard(g, 5);
+    eq(g.status, 'over');
+    eq(g.scores, [3, 0]);
+    eq(g.winner, 0);
+  });
+  test('player 2 can win', () => {
+    let g = flip(game('A B A B C C'), 0, 1);
+    g = flip(MM.resolveMismatch(g), 0, 2, 1, 3, 4, 5);
+    eq(g.status, 'over');
+    eq(g.scores, [0, 3]);
+    eq(g.winner, 1);
+  });
+  test('equal pairs is a draw', () => {
+    let g = MM.resolveMismatch(flip(game('A B C D A B C D'), 0, 1)); // P1 misses
+    g = MM.resolveMismatch(flip(g, 0, 4, 1, 5, 2, 3));               // P2 takes A, B, then misses
+    g = flip(g, 2, 6, 3, 7);                                          // P1 takes C, D
+    eq(g.status, 'over');
+    eq(g.scores, [2, 2]);
+    eq(g.winner, 'draw');
+  });
+  test('no flips after the game is over', () => {
+    const g = flip(game('A A'), 0, 1);
+    eq(g.status, 'over');
+    eq(MM.flipCard(g, 0), g);
+  });
+  test('decideWinner', () => {
+    eq(MM.decideWinner([5, 3]), 0);
+    eq(MM.decideWinner([3, 5]), 1);
+    eq(MM.decideWinner([4, 4]), 'draw');
+  });
+
+  // --- Abandon check ---
+  test('no progress before the first flip', () => eq(MM.hasProgress(game('A A')), false));
+  test('progress after one flip', () => eq(MM.hasProgress(flip(game('A B A B'), 0)), true));
+  test('progress even when a miss put all cards back down', () => {
+    const g = MM.resolveMismatch(flip(game('A B A B'), 0, 1));
+    eq(states(g), 'dddd');
+    eq(MM.hasProgress(g), true);
+  });
+  test('no progress to lose once the game is over', () => eq(MM.hasProgress(flip(game('A A'), 0, 1)), false));
+
+  // --- Tally ---
+  test('tally counts wins per player and draws', () => {
+    let t = MM.createTally();
+    t = MM.recordResult(t, 0);
+    t = MM.recordResult(t, 0);
+    t = MM.recordResult(t, 1);
+    t = MM.recordResult(t, 'draw');
+    eq(t, { wins: [2, 1], draws: 1 });
+  });
+  test('recordResult does not mutate', () => {
+    const t = MM.createTally();
+    MM.recordResult(t, 1);
+    eq(t, { wins: [0, 0], draws: 0 });
+  });
+  test('recordResult rejects unknown winner', () => throws(() => MM.recordResult(MM.createTally(), null)));
+
+  // --- Full random games ---
+  test('100 random games always finish with all pairs scored', () => {
+    for (let n = 0; n < 100; n++) {
+      const d = ['easy', 'medium', 'hard'][n % 3];
+      let g = MM.createGame(d, n % 2);
+      let steps = 0;
+      while (g.status !== 'over' && steps++ < 5000) {
+        if (g.status === 'mismatch') { g = MM.resolveMismatch(g); continue; }
+        const down = g.cards.map((c, i) => c.state === 'down' ? i : -1).filter(i => i >= 0);
+        g = MM.flipCard(g, down[Math.floor(Math.random() * down.length)]);
+      }
+      eq(g.status, 'over');
+      eq(g.scores[0] + g.scores[1], MM.cardCount(d) / 2);
+      eq(g.winner, MM.decideWinner(g.scores));
+    }
+  });
+
+  const failed = results.filter(r => !r.ok).length;
+  const summary = document.getElementById('summary');
+  summary.textContent = failed ? `${failed} of ${results.length} tests failed` : `All ${results.length} tests passed`;
+  summary.className = failed ? 'fail' : 'pass';
+  document.getElementById('results').innerHTML = results.map(r =>
+    `<li class="${r.ok ? 'pass' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? '' : ` — <code>${r.msg}</code>`}</li>`).join('');
+  window.testResults = { total: results.length, failed };
+}
+</script>
+</body>
+</html>

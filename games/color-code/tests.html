@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Code tests</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; background: #fff; color: #111; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  #summary { font-weight: 700; margin: 0 0 16px; }
+  .pass { color: #137333; } .fail { color: #c5221f; }
+  li { margin: 2px 0; } code { background: #f1f3f4; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Color Code tests</h1>
+<p id="summary"></p>
+<ul id="results"></ul>
+<script src="logic.js"></script>
+<script>
+{
+  const CC = window.ColorCode;
+  const results = [];
+  const test = (name, fn) => {
+    try { fn(); results.push({ name, ok: true }); }
+    catch (err) { results.push({ name, ok: false, msg: err.message }); }
+  };
+  const eq = (actual, expected) => {
+    const a = JSON.stringify(actual), e = JSON.stringify(expected);
+    if (a !== e) throw new Error(`expected ${e}, got ${a}`);
+  };
+  const ok = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
+  const code = s => s.split(' ').map(l => CC.COLORS.find(c => c.letter === l).id);
+  const score = (secret, guess) => CC.scoreGuess(code(secret), code(guess));
+  // Deterministic RNG for repeatable games
+  const seq = values => { let i = 0; return () => values[i++ % values.length]; };
+
+  // --- Scoring: distinct colors (Normal mode) ---
+  test('exact match is 4 white', () => eq(score('R G B Y', 'R G B Y'), { white: 4, black: 0 }));
+  test('no shared colors scores nothing', () => eq(score('R G B Y', 'O P O P'), { white: 0, black: 0 }));
+  test('all right colors, all wrong places', () => eq(score('R G B Y', 'G B Y R'), { white: 0, black: 4 }));
+  test('mixed white and black', () => eq(score('R G B Y', 'R B G O'), { white: 1, black: 2 }));
+  test('two swapped, two exact', () => eq(score('R G B Y', 'R G Y B'), { white: 2, black: 2 }));
+
+  // --- Scoring: repeated colors (Hard mode) ---
+  test('spec example: RRBG vs RBRR is 1 white 2 black', () => eq(score('R R B G', 'R B R R'), { white: 1, black: 2 }));
+  test('extra copies in guess score nothing', () => eq(score('R G B Y', 'R R R R'), { white: 1, black: 0 }));
+  test('extra copies in secret score once per guess peg', () => eq(score('R R R R', 'R G B Y'), { white: 1, black: 0 }));
+  test('white is not double-counted as black', () => eq(score('R R G G', 'R G G R'), { white: 2, black: 2 }));
+  test('one copy misplaced, other exact', () => eq(score('R G R B', 'R R O O'), { white: 1, black: 1 }));
+  test('all same color', () => eq(score('B B B B', 'B B B B'), { white: 4, black: 0 }));
+  test('pair both misplaced', () => eq(score('Y Y O O', 'O O Y Y'), { white: 0, black: 4 }));
+  test('white + black never exceed 4 (exhaustive sample)', () => {
+    const ids = CC.COLOR_IDS;
+    for (let n = 0; n < 1296; n += 7) {
+      const s = [0, 1, 2, 3].map(k => ids[Math.floor(n / 6 ** k) % 6]);
+      const g = [3, 2, 1, 0].map(k => ids[Math.floor(n / 6 ** k) % 6]);
+      const r = CC.scoreGuess(s, g);
+      ok(r.white + r.black <= 4 && r.white >= 0 && r.black >= 0, `bad score for ${s} / ${g}`);
+    }
+  });
+
+  // --- Secret generation ---
+  test('normal secret has 4 distinct valid colors', () => {
+    for (let i = 0; i < 500; i++) {
+      const s = CC.generateSecret('normal');
+      eq(s.length, 4);
+      eq(new Set(s).size, 4);
+      ok(s.every(c => CC.COLOR_IDS.includes(c)), 'unknown color');
+    }
+  });
+  test('hard secret has 4 valid colors and can repeat', () => {
+    let sawRepeat = false;
+    for (let i = 0; i < 500; i++) {
+      const s = CC.generateSecret('hard');
+      eq(s.length, 4);
+      ok(s.every(c => CC.COLOR_IDS.includes(c)), 'unknown color');
+      if (new Set(s).size < 4) sawRepeat = true;
+    }
+    ok(sawRepeat, 'no repeats in 500 hard secrets');
+  });
+  test('hard secret with fixed RNG repeats colors', () => eq(CC.generateSecret('hard', seq([0])), ['red', 'red', 'red', 'red']));
+  test('every color appears in normal secrets', () => {
+    const seen = new Set();
+    for (let i = 0; i < 300; i++) CC.generateSecret('normal').forEach(c => seen.add(c));
+    eq(seen.size, 6);
+  });
+
+  // --- Guess validation ---
+  test('normal rejects repeated colors', () => eq(CC.isValidGuess(code('R R G B'), 'normal'), false));
+  test('hard accepts repeated colors', () => eq(CC.isValidGuess(code('R R G B'), 'hard'), true));
+  test('incomplete guess is invalid', () => eq(CC.isValidGuess(['red', null, 'blue', 'green'], 'hard'), false));
+  test('unknown color is invalid', () => eq(CC.isValidGuess(['red', 'pink', 'blue', 'green'], 'hard'), false));
+
+  // --- Game flow ---
+  test('winning guess ends the game as won', () => {
+    let g = CC.createGame('normal');
+    g = CC.submitGuess(g, g.secret);
+    eq(g.status, 'won');
+    eq(g.guesses.length, 1);
+  });
+  test('10 wrong guesses end the game as lost', () => {
+    let g = { ...CC.createGame('hard'), secret: code('R R R R') };
+    for (let i = 0; i < 9; i++) { g = CC.submitGuess(g, code('G G G G')); eq(g.status, 'playing'); }
+    g = CC.submitGuess(g, code('G G G G'));
+    eq(g.status, 'lost');
+    eq(g.guesses.length, 10);
+  });
+  test('win on the 10th guess counts as won', () => {
+    let g = { ...CC.createGame('hard'), secret: code('R R R R') };
+    for (let i = 0; i < 9; i++) g = CC.submitGuess(g, code('G G G G'));
+    g = CC.submitGuess(g, code('R R R R'));
+    eq(g.status, 'won');
+  });
+  test('cannot guess after the game is over', () => {
+    let g = CC.createGame('normal');
+    g = CC.submitGuess(g, g.secret);
+    let threw = false;
+    try { CC.submitGuess(g, g.secret); } catch { threw = true; }
+    ok(threw, 'expected an error');
+  });
+  test('submitGuess does not mutate the old state', () => {
+    const g = CC.createGame('normal');
+    CC.submitGuess(g, code('O P R G'));
+    eq(g.guesses.length, 0);
+  });
+  test('unknown mode is rejected', () => {
+    let threw = false;
+    try { CC.createGame('easy'); } catch { threw = true; }
+    ok(threw, 'expected an error');
+  });
+
+  const failed = results.filter(r => !r.ok).length;
+  const summary = document.getElementById('summary');
+  summary.textContent = failed ? `${failed} of ${results.length} tests failed` : `All ${results.length} tests passed`;
+  summary.className = failed ? 'fail' : 'pass';
+  document.getElementById('results').innerHTML = results.map(r =>
+    `<li class="${r.ok ? 'pass' : 'fail'}">${r.ok ? '✔' : '✘'} ${r.name}${r.ok ? '' : ` — <code>${r.msg}</code>`}</li>`).join('');
+  window.testResults = { total: results.length, failed };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>Color Code</h1>
+    <p class="tag">Crack the hidden 4-color code in 10 guesses or fewer.</p>
+  </header>
+
+  <section class="case" aria-label="Game">
+    <div class="controls">
+      <fieldset class="modes">
+        <legend>Next game</legend>
+        <label><input type="radio" name="mode" value="normal" checked><span>Normal</span></label>
+        <label><input type="radio" name="mode" value="hard"><span>Hard</span></label>
+      </fieldset>
+      <button id="new-game" type="button" class="btn ghost">New game</button>
+    </div>
+    <p id="mode-label" class="mode-label"></p>
+
+    <div class="board">
+      <div class="row secret" id="secret"></div>
+      <ol class="rows" id="rows"></ol>
+    </div>
+
+    <div class="tray">
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+      <div class="pick">
+        <div id="palette" class="palette" role="group" aria-label="Colors"></div>
+        <button id="check" type="button" class="btn primary" disabled>Check</button>
+      </div>
+    </div>
+
+    <ul class="legend">
+      <li><span class="mark white"></span> Right color, right place</li>
+      <li><span class="mark black"></span> Right color, wrong place</li>
+    </ul>
+  </section>
+</main>
+<script src="logic.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
