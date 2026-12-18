@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "Hublot": {
+      "type": "http",
+      "url": "http://localhost:8077/mcp"
+    }
+  }
+}

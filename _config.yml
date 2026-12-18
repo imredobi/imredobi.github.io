@@ -18,4 +18,6 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - POST_TEMPLATE.md
+  - CLAUDE.md
+  - docs
   - vendor
