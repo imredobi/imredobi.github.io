@@ -8,18 +8,18 @@
   {% seo %}
 </head>
 <body>
-  {%- assign section = page.url | split: "/" -%}
+  {%- assign url_parts = page.url | split: "/" -%}
   <header class="site-header">
     <div class="wrap">
       <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
       <p class="site-tagline">{{ site.description }}</p>
       <nav class="tabs" aria-label="Sections">
-        <a class="tab{% if section[1] != 'games' %} active{% endif %}" href="{{ '/' | relative_url }}"{% if section[1] != 'games' %} aria-current="page"{% endif %}>Blog</a>
-        <a class="tab{% if section[1] == 'games' %} active{% endif %}" href="{{ '/games/' | relative_url }}"{% if section[1] == 'games' %} aria-current="page"{% endif %}>Games</a>
+        <a class="tab{% if url_parts[1] != 'games' %} active{% endif %}" href="{{ '/' | relative_url }}"{% if url_parts[1] != 'games' %} aria-current="page"{% endif %}>Blog</a>
+        <a class="tab{% if url_parts[1] == 'games' %} active{% endif %}" href="{{ '/games/' | relative_url }}"{% if url_parts[1] == 'games' %} aria-current="page"{% endif %}>Games</a>
       </nav>
     </div>
   </header>
-  <main class="wrap{% if page.wide %} wide{% endif %}">
+  <main class="wrap{% if layout.wide %} wide{% endif %}">
     {{ content }}
   </main>
   <footer class="site-footer">

@@ -24,8 +24,8 @@ title: Games
       {%- else %}
       <span class="thumb placeholder" aria-hidden="true">{{ game.title | slice: 0 }}</span>
       {%- endif %}
-      <span class="game-title">{{ game.title }}</span>
-      <span class="game-desc">{{ game.description }}</span>
+      <span class="game-title">{{ game.title | escape }}</span>
+      <span class="game-desc">{{ game.description | escape }}</span>
     </a>
   </li>
   {%- endfor %}
